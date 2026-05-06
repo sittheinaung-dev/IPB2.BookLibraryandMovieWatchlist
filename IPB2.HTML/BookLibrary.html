@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Library</title>
+    <link rel="stylesheet" href="Plugins/bootstrap-5.3.8-dist/css/bootstrap.min.css">
+</head>
+<body>
+    <div class="container mt-4">
+        <h2 class="mb-4">📚 Book Library</h2>
+
+        <div class="mb-3">
+            <label for="txtBookTitle" class="form-label">Book Title</label>
+            <input type="text" class="form-control" id="txtBookTitle" placeholder="Enter Book Title">
+        </div>
+
+        <div class="mb-3">
+            <label for="txtAuthor" class="form-label">Author</label>
+            <input type="text" class="form-control" id="txtAuthor" placeholder="Enter Author Name">
+        </div>
+
+        <button type="button" class="btn btn-dark" id="btnCancel">Cancel</button>
+        <button type="button" class="btn btn-success" id="btnSave">Save Book</button>
+
+        <hr>
+
+        <table class="table table-responsive">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>No.</th>
+                    <th>Book Title</th>
+                    <th>Author</th>
+                </tr>
+            </thead>
+            <tbody id="bookTableBody"></tbody>
+        </table>
+    </div>
+
+    <script src="js/jquery-4.0.0.min.js"></script>
+    <script src="Plugins/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        loadBooks();
+
+        function loadBooks() {
+            let books = localStorage.getItem('Books');
+            if (books == null) return;
+
+            let booksArray = JSON.parse(books);
+
+            let rows = '';
+            for (let i = 0; i < booksArray.length; i++) {
+                const book = booksArray[i];
+
+                rows += `<tr>
+                    <td>
+                        <button type="button" class="btn btn-warning btn-sm" 
+                            onclick="editBook('${book.id}')">Edit</button>
+                        <button type="button" class="btn btn-danger btn-sm" 
+                            onclick="deleteBook('${book.id}')">Delete</button>
+                    </td>
+                    <td>${i + 1}</td>
+                    <td>${book.title}</td>
+                    <td>${book.author}</td>
+                </tr>`;
+            }
+
+            $('#bookTableBody').html(rows);
+        }
+
+        let editBookId = null;
+
+        function editBook(id) {
+            let books = localStorage.getItem('Books');
+            if (books == null) return;
+
+            let booksArray = JSON.parse(books);
+            let book = booksArray.find(x => x.id == id);
+
+            if (book) {
+                $('#txtBookTitle').val(book.title);
+                $('#txtAuthor').val(book.author);
+                editBookId = book.id;
+            }
+        }
+
+        $('#btnCancel').click(function () {
+            $('#txtBookTitle').val('');
+            $('#txtAuthor').val('');
+            $('#txtBookTitle').focus();
+            editBookId = null;
+        });
+
+        $('#btnSave').click(function () {
+            if (editBookId != null) {
+                updateBook();
+            } else {
+                insertBook();
+            }
+
+            editBookId = null;
+            $('#txtBookTitle').val('');
+            $('#txtAuthor').val('');
+            $('#txtBookTitle').focus();
+
+            loadBooks();
+        });
+
+        function insertBook() {
+            let existingBooks = localStorage.getItem('Books');
+            let booksArray = existingBooks ? JSON.parse(existingBooks) : [];
+
+            let title = $('#txtBookTitle').val().trim();
+            let author = $('#txtAuthor').val().trim();
+
+            if (title === '' || author === '') {
+                alert('Please fill both Title and Author!');
+                return;
+            }
+
+            const book = {
+                id: crypto.randomUUID(),
+                title: title,
+                author: author
+            };
+
+            booksArray.push(book);
+            localStorage.setItem('Books', JSON.stringify(booksArray));
+            alert('Book added successfully!');
+        }
+
+        function updateBook() {
+            let books = localStorage.getItem('Books');
+            if (!books) return;
+
+            let booksArray = JSON.parse(books);
+            let index = booksArray.findIndex(x => x.id == editBookId);
+
+            if (index !== -1) {
+                booksArray[index].title = $('#txtBookTitle').val().trim();
+                booksArray[index].author = $('#txtAuthor').val().trim();
+                localStorage.setItem('Books', JSON.stringify(booksArray));
+                alert('Book updated successfully!');
+            }
+        }
+
+        function deleteBook(id) {
+            if (!confirm('Are you sure you want to delete this book?')) return;
+
+            let books = localStorage.getItem('Books');
+            if (!books) return;
+
+            let booksArray = JSON.parse(books);
+            booksArray = booksArray.filter(x => x.id != id);
+
+            localStorage.setItem('Books', JSON.stringify(booksArray));
+            alert('Book deleted successfully!');
+            loadBooks();
+        }
+    </script>
+</body>
+</html>
